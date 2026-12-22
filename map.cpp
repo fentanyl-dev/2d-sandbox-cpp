@@ -1,6 +1,10 @@
+// Terrain loading, noise generation, drawing, collision, and item drops.
+// The map class is declared in map.h.
+
 #include "map.h"
 #include "inventory.h"
 #include "FastNoiseLite.h"
+#include "item.h"
 
 #include <algorithm>
 #include <fstream>
@@ -10,11 +14,13 @@
 
 using namespace std;
 
+// Sprites must be constructed with their textures; the files are loaded in loadMap().
 map::map() : skysprite(sky), tileSprite(tilesetTexture)
 {
 
 }
 
+// Loads the sky and tileset, then reads map.txt as one digit per tile.
 void map::loadMap()
 {
     if (!sky.loadFromFile("assets/world/sky.png"))
@@ -51,6 +57,7 @@ void map::loadMap()
     version++;
 }
 
+// Maps a tile id to a 16x16 cell in Terrain.png.
 sf::IntRect map::getTileRect(int tileType)
 {
     switch (tileType)
@@ -75,6 +82,7 @@ sf::IntRect map::getTileRect(int tileType)
     }
 }
 
+// Stand-in torch graphic: a brown stick with an orange flame.
 void map::drawTorch(sf::RenderWindow& window, sf::Vector2f pos)
 {
     sf::RectangleShape stick({2.f, 9.f});
@@ -88,6 +96,7 @@ void map::drawTorch(sf::RenderWindow& window, sf::Vector2f pos)
     window.draw(flame);
 }
 
+// Sky is drawn in the default view so it stays full-screen while the world scrolls.
 void map::draw(sf::RenderWindow& window)
 {
     const sf::View worldView = window.getView();
@@ -155,6 +164,7 @@ void map::draw(sf::RenderWindow& window)
     }
 }
 
+// Converts a world point to a tile and checks isSolidTile. Out of bounds is empty.
 bool map::isSolid(float x, float y)
 {
     int tileX = static_cast<int>(x / tileSize); 
@@ -173,12 +183,14 @@ bool map::isSolid(float x, float y)
     return isSolidTile(mapData[tileY][tileX]);
 }
 
+// Top of the tile row that contains y. x is unused; callers pass it for symmetry.
 float map::getGroundY(float x, float y)
 {
     int tileY = static_cast<int>((y - mapOffsetY) / tileSize);
     return tileY * tileSize + mapOffsetY;
 }
 
+// Walks a column from the top until the first solid tile.
 float map::getSurfaceY(float worldX)
 {
     int tileX = static_cast<int>(worldX / tileSize);
@@ -196,6 +208,7 @@ float map::getSurfaceY(float worldX)
     return 0.f;
 }
 
+// Pixel width and height of the tile grid.
 sf::Vector2f map::getMapSize()
 {
     if (mapData.empty()) return {0.f, 0.f};
@@ -206,6 +219,7 @@ sf::Vector2f map::getMapSize()
     return {width, height};
 }
 
+// Removes a tile, bumps the lighting version, and drops the matching item.
 bool map::destroyTile(float worldX, float worldY)
 {
     int tileX = static_cast<int>(worldX / tileSize);
@@ -224,7 +238,9 @@ bool map::destroyTile(float worldX, float worldY)
                     tileType = 2;
                 }
 
-                int itemID = 100 + tileType;
+                int itemID = (tileType == TORCH_TILE)
+                    ? torch
+                    : 100 + tileType;
 
                 float dropX = tileX * tileSize + 4.f;
                 float dropY = tileY * tileSize + mapOffsetY + 4.f;
@@ -238,7 +254,18 @@ bool map::destroyTile(float worldX, float worldY)
 
                 if (tileType == TORCH_TILE)
                 {
-                    newItem.item.setFillColor(sf::Color(255, 170, 60));
+                    const ItemDef* def = ItemDatabase::get(torch);
+
+                    if (def && def->texture)
+                    {
+                        newItem.item.setFillColor(sf::Color::White);
+                        newItem.item.setTexture(def->texture);
+                    }
+                    else
+                    {
+                        newItem.item.setFillColor(sf::Color(255, 170, 60));
+                    }
+                    
                 }
                 else
                 {
@@ -258,6 +285,7 @@ bool map::destroyTile(float worldX, float worldY)
     return false;
 }
 
+// Picks up drops within 25 pixels when the inventory has room.
 void map::checkItemPickup(sf::Vector2f playerPos, Inventory& inventory)
 {
     float pickUpRange = 25.f;
@@ -279,6 +307,7 @@ void map::checkItemPickup(sf::Vector2f playerPos, Inventory& inventory)
     }
 }
 
+// Builds hills with Perlin noise, fills stone and ores, then carves caves.
 void map::generateMap(int width, int height, int seed)
 {
     mapData = std::vector<std::vector<int>>(height, std::vector<int>(width, 0));
@@ -358,6 +387,7 @@ void map::generateMap(int width, int height, int seed)
     version++;
 }
 
+// Tile id at a world point. Outside the grid reads as air.
 int map::getTile(float worldX, float worldY)
 {
     int tileX = static_cast<int>(worldX / tileSize);
@@ -368,6 +398,7 @@ int map::getTile(float worldX, float worldY)
     return mapData[tileY][tileX];
 }
 
+// Tile id by column and row. Lighting uses this instead of world coordinates.
 int map::tileAt(int tx, int ty) const
 {
     if (ty < 0 || ty >= static_cast<int>(mapData.size())) return 0;
@@ -375,6 +406,7 @@ int map::tileAt(int tx, int ty) const
     return mapData[ty][tx];
 }
 
+// Places tileType only in an empty cell, then bumps the lighting version.
 bool map::placeTile(float worldX, float worldY, int tileType)
 {
     int tileX = static_cast<int>(worldX / tileSize);
@@ -389,6 +421,7 @@ bool map::placeTile(float worldX, float worldY, int tileType)
     return true;
 }
 
+// Axis-aligned bounds of the tile under a world point, used to avoid placing blocks on the player.
 sf::FloatRect map::getTileBounds(float worldX, float worldY)
 {
     int tileX = static_cast<int>(worldX / tileSize);

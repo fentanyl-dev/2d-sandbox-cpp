@@ -4,27 +4,35 @@
 #include <cmath>
 #include <cstdint>
 
+// Zapętlony zegar doby. time biegnie od 0 do 1 przez dayLength sekund.
+// ambient() to odcień nieba, przez który Lighting mnoży świat.
+// Noc (pierwsza i ostatnia piąta cyklu) sprawia, że wrogowie pojawiają się szybciej.
 class DayNight
 {
 public:
-    float dayLength = 240.f;
+    float dayLength = 240.f;   // sekundy jednego pełnego cyklu
 
+    // Przesuwa zegar i zawija go do 0 po pełnej dobie.
     void update(float dt)
     {
         time += dt / dayLength;
         if (time >= 1.f) time -= 1.f;
     }
 
+    // Prawda na ciemnych krańcach cyklu (przed świtem i po zmierzchu).
     bool isNight() const { return time < 0.2f || time > 0.8f; }
 
+    // Przeskakuje zegar. t jest zawijane do 0..1. Klawisz T używa tego, żeby przeskoczyć czas.
     void setTime(float t)
     {
         time = std::fmod(t, 1.f);
         if (time < 0.f) time += 1.f;
     }
 
+    // Pozycja w cyklu, 0..1.
     float getTime() const { return time; }
 
+    // Kolor nieba mieszany między klatkami kluczowymi poniżej (nocny błękit, świt, białe południe, zmierzch).
     sf::Color ambient() const
     {
         struct Key { float t; sf::Color c; };
@@ -52,6 +60,7 @@ public:
         return sf::Color::White;
     }
 
+    // Pełnoekranowa nakładka mnożąca. Gra rysuje Lighting zamiast tego.
     void draw(sf::RenderWindow& window) const
     {
         sf::RectangleShape overlay(window.getDefaultView().getSize());
@@ -63,8 +72,9 @@ public:
     }
 
 private:
-    float time = 0.3f;   
+    float time = 0.3f;   // start chwilę po świcie, żeby świat zaczynał się w dzień
 
+    // Liniowe mieszanie dwóch kolorów. k równe 0 to a, k równe 1 to b.
     static sf::Color lerp(sf::Color a, sf::Color b, float k)
     {
         return sf::Color(

@@ -7,8 +7,9 @@
 #include <vector>
 #include "map.h"
 
-// Oswietlenie kafelkowe: swiatlo nieba + pochodnie + lekka poswiata gracza.
-// Rysowane jako nakladka BlendMultiply w widoku gry (zastepuje DayNight::draw).
+// Oświetlenie kafelkowe widoku świata.
+// Światło nieba schodzi z powierzchni, pochodnie i gracz dodają ciepłe światło,
+// a wynik jest rysowany jako nakładka mnożąca (zastępuje DayNight::draw).
 class Lighting
 {
 public:
@@ -23,7 +24,7 @@ public:
     Lighting(const Lighting&) = delete;
     Lighting& operator=(const Lighting&) = delete;
 
-    // Przelicza swiatlo tylko gdy cos sie zmienilo (mapa, kafel gracza, pochodnia w rece)
+    // Przelicza siatki światła tylko wtedy, gdy zmieni się mapa, kafelek gracza albo trzymana pochodnia.
     void update(const map& m, sf::Vector2f playerPos, bool holdingTorch)
     {
         sf::Vector2i pt(static_cast<int>(std::floor(playerPos.x / TILE)),
@@ -39,6 +40,7 @@ public:
         recompute(m, pt, holdingTorch);
     }
 
+    // Maluje widoczne kafelki i mnoży je przez światło otoczenia (z DayNight) oraz światło pochodni.
     void draw(sf::RenderWindow& window, const sf::View& view, sf::Color ambient)
     {
         if (w == 0 || h == 0) return;
@@ -93,16 +95,19 @@ private:
     sf::Texture lightTexture;
     sf::Sprite  lightSprite;
 
+    // Miesza jeden kanał koloru od a w stronę b o t (0..1).
     static std::uint8_t mix(std::uint8_t a, std::uint8_t b, float t)
     {
         return static_cast<std::uint8_t>(a + (b - a) * t);
     }
 
+    // Zamienia poziom 0..MAX_LIGHT na jasność 0..1, która szybciej gaśnie przy brzegach.
     static float curve(int level)
     {
         return std::pow(static_cast<float>(level) / MAX_LIGHT, 1.5f);
     }
 
+    // Kolor piksela jednego kafelka: jaśniejsze ze światła nieba (zabarwionego otoczeniem) i światła pochodni.
     static sf::Color tileColor(int s, int b, sf::Color ambient)
     {
         const sf::Color dark(6, 6, 12);          // calkowita ciemnosc
@@ -117,6 +122,7 @@ private:
         return sf::Color(std::max(sc.r, bc.r), std::max(sc.g, bc.g), std::max(sc.b, bc.b));
     }
 
+    // Rozprowadza światło z kafelków w kolejce. Stałe kafelki kosztują więcej, więc światło szybciej gaśnie w ścianach.
     void propagate(const map& m, std::vector<std::uint8_t>& L, std::queue<int>& q)
     {
         static const int dx[4] = {1, -1, 0, 0};
@@ -152,6 +158,7 @@ private:
         }
     }
 
+    // Wypełnia światło nieba z otwartego powietrza, potem światło pochodni i poświatę gracza.
     void recompute(const map& m, sf::Vector2i playerTile, bool holdingTorch)
     {
         w = m.getTilesX();

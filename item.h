@@ -3,8 +3,11 @@
 #include <string>
 #include <unordered_map>
 
+// Do czego służy przedmiot. main.cpp rozgałęzia się na tej podstawie przy ataku, kopaniu, jedzeniu i stawianiu.
 enum class ItemType { Misc, Weapon, Pickaxe, Axe, Shovel, Food, Block};
 
+// Stałe identyfikatory każdego przedmiotu i bloku do postawienia.
+// Identyfikatory bloków to numer kafelka terenu plus 100 (kafelek ziemi 2 to przedmiot 102).
 enum ItemID : int
 {
     none = 0,
@@ -55,12 +58,14 @@ enum ItemID : int
     tile_12 = 112,
 };
 
+// Stały opis jednego przedmiotu: nazwa, rozmiar stosu, ikona oraz statystyki walki albo narzędzia.
+// power to obrażenia broni, poziom kilofa albo leczenie jedzenia, zależnie od typu.
 struct ItemDef
 {
     std::string name;
     int maxStack = 64;
     const sf::Texture* texture = nullptr;
-    bool isTile = false;
+    bool isTile = false;             // prawda, gdy ikona jest wycinkiem arkusza terenu
     sf::IntRect tileRect;
 
     ItemType type = ItemType::Misc;
@@ -68,15 +73,22 @@ struct ItemDef
     int maxDurability = 0;   
 };
 
+// Globalne wyszukiwanie każdego ItemDef. Wywołaj innit() raz na starcie i shutDown() przy wyjściu.
 class ItemDatabase
 {
     public: 
+        // Wczytuje ikony przedmiotów i arkusz terenu, potem uzupełnia statystyki narzędzi i broni.
         static void innit();
+        // Zwraca nullptr, gdy id nie jest zarejestrowane.
         static const ItemDef* get(int id);
+        // Zwalnia każdą teksturę zaalokowaną przez innit().
         static void shutDown();
+        // Ustawia typ, power i wytrzymałość przedmiotu, który innit() już dodał.
         static void setStats(int id, ItemType type, float power, float durability = 0.f);
     private:
+        // Rejestruje przedmiot, którego ikona jest osobnym plikiem obrazu.
         static void addTextureItem(int id, const std::string& name, const std::string& path, int maxStack);
+        // Rejestruje blok do postawienia, którego ikona jest prostokątem arkusza terenu.
         static void addTileItem(int id, const std::string& name, sf::IntRect rect, int maxStack = 64);
 
         static std::unordered_map<int, ItemDef> items;

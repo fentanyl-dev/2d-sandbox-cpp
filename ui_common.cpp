@@ -1,3 +1,6 @@
+// Slot, icon, stack count, durability bar, and tooltip drawing shared by the UI.
+// The ui helpers are declared in ui_common.h.
+
 #include "ui_common.h"
 #include "item.h"
 #include <string>
@@ -5,6 +8,7 @@
 
 namespace ui
 {
+    // Dark slot, or a green one when highlighted (a recipe the player can craft).
     void drawSlot(sf::RenderTarget& target, sf::Vector2f pos, float size, bool highlighted)
     {
         sf::RectangleShape box({size, size});
@@ -25,6 +29,7 @@ namespace ui
         target.draw(box);
     }
 
+    // Light overlay for the slot currently under the cursor.
     void drawHover(sf::RenderTarget& target, sf::Vector2f pos, float size)
     {
         sf::RectangleShape hl({size, size});
@@ -33,6 +38,7 @@ namespace ui
         target.draw(hl);
     }
 
+    // Draws the item icon, or a yellow placeholder when the texture is missing.
     void drawItemIcon(sf::RenderTarget& target, int itemID, sf::Vector2f slotPos, float slotSize,
                       sf::Color tint)
     {
@@ -61,6 +67,7 @@ namespace ui
         target.draw(shape);
     }
 
+    // Stack size in the bottom-right corner. A stack of 1 draws nothing.
     void drawAmount(sf::RenderTarget& target, const sf::Font* font, int amount,
                     sf::Vector2f slotPos, float slotSize)
     {
@@ -78,6 +85,7 @@ namespace ui
         target.draw(text);
     }
 
+    // Green-to-red bar for tools and weapons. Items without durability are skipped.
     void drawDurability(sf::RenderTarget& target, int itemID, int durability,
                         sf::Vector2f slotPos, float slotSize)
     {
@@ -102,6 +110,7 @@ namespace ui
         target.draw(fill);
     }
 
+    // Small label just above the cursor. str may contain newlines (recipe ingredients).
     void drawTooltip(sf::RenderTarget& target, const sf::Font* font, const std::string& str,
                      sf::Vector2f mousePos)
     {

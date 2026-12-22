@@ -1,8 +1,12 @@
+// Player movement, collision, and sprite animation.
+// The player class itself is declared in player.h.
+
 #include "player.h"
 #include <iostream>
 
 using namespace std;
 
+// Loads idle, walk, and attack sheets, then sizes the hitbox.
 player::player(map* worldMap):playerSprite(playerTexture)
 {
     this->worldMap = worldMap;
@@ -46,12 +50,14 @@ player::player(map* worldMap):playerSprite(playerTexture)
 
 }
 
+// Draws the current animation frame. The hitbox itself stays invisible.
 void player::draw(sf::RenderWindow& window)
 {
     window.draw(playerSprite);
 
 }
 
+// Steps left or right when the tile just ahead of the hitbox is empty.
 void player::move()
 {
     isWalking = false;
@@ -94,6 +100,7 @@ void player::move()
     
 }
 
+// Jump only works while onGround is true, so the player cannot jump in mid-air.
 void player::jump()
 {
 
@@ -108,6 +115,7 @@ void player::jump()
     
 }
 
+// Applies gravity, stops the player on a ceiling, and lands them on solid tiles.
 void player::gravity()
 {
     velocityY += 0.5f;
@@ -151,11 +159,13 @@ void player::gravity()
     updateSpritePosition();
 }
 
+// Places the sprite on the hitbox and flips it to match facingRight.
 void player::updateSpritePosition()
 {
     playerSprite.setPosition({hitbox.getPosition().x + hitbox.getSize().x / 2.f, hitbox.getPosition().y + hitbox.getSize().y});
 }
 
+// Advances the walk sheet while the player is moving on the ground.
 void player::animateWalk()
 {
     if (!isWalking)
@@ -192,6 +202,7 @@ void player::animateWalk()
     }
 }
 
+// Plays the idle sheet when the player is standing still.
 void player::animateIdle()
 {
     if (animationClock.getElapsedTime().asSeconds() >= 0.1f)
@@ -211,6 +222,7 @@ void player::animateIdle()
     
 }
 
+// Steps through the attack sheet, then clears isAttacking on the last frame.
 void player::animateAttack()
 {
     if (animationClock.getElapsedTime().asSeconds() >= 0.1f)
@@ -233,6 +245,7 @@ void player::animateAttack()
     
 }
 
+// Starts an attack. Damage is applied by main, using getAttackBounds().
 void player::attack()
 {
     if (!isAttacking)
@@ -247,6 +260,7 @@ void player::attack()
     
 }
 
+// Returns the center of the hitbox.
 sf::Vector2f player::getPosition()
 {
     return 
@@ -256,12 +270,14 @@ sf::Vector2f player::getPosition()
     };
 }
 
+// Moves the hitbox to newPos and snaps the sprite to match.
 void player::setPosition(sf::Vector2f newPos)
 {
     hitbox.setPosition(newPos);
     updateSpritePosition();
 }
 
+// Hit area in front of the player, wider on the side they are facing.
 sf::FloatRect player::getAttackBounds() const
 {
     sf::Vector2f pos = hitbox.getPosition();
@@ -275,6 +291,7 @@ sf::FloatRect player::getAttackBounds() const
     return sf::FloatRect({attackX, attackY}, {attackWidth, attackHeight});
 }
 
+// World rectangle of the collision hitbox.
 sf::FloatRect player::getBounds() const
 {
     return hitbox.getGlobalBounds();

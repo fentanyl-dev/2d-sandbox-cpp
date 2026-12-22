@@ -1,3 +1,6 @@
+// Enemy AI, collision, drawing, and the shared blob texture.
+// The Enemy class is declared in enemy.h.
+
 #include "enemy.h"
 #include <cmath>
 #include <iostream>
@@ -6,6 +9,7 @@ using namespace std;
 
 sf::Texture* Enemy::enemyTexture = nullptr;
 
+// Loads assets/enemy/blob.png the first time an enemy is created.
 sf::Texture& Enemy::getTexture()
 {
     if (!enemyTexture)
@@ -24,6 +28,7 @@ sf::Texture& Enemy::getTexture()
     return *enemyTexture;
 }
 
+// Places a 16x16 enemy at startPos and builds its health bar.
 Enemy::Enemy(map* worldMap, sf::Vector2f startPos) : enemySprite(getTexture())
 {
     this->worldMap = worldMap;
@@ -47,6 +52,7 @@ Enemy::Enemy(map* worldMap, sf::Vector2f startPos) : enemySprite(getTexture())
     updateSpritePosition();
 }
 
+// Draws the sprite (or a red box if the texture failed) and the health bar.
 void Enemy::draw(sf::RenderWindow& window)
 {
     if (textureLoaded)
@@ -66,6 +72,7 @@ void Enemy::draw(sf::RenderWindow& window)
     
 }
 
+// Moves toward the player, falls, flashes when hit, and deals contact damage.
 void Enemy::update(sf::Vector2f playerPos, stats& playerStats)
 {
     if (hitFlashTimer > 0.f)
@@ -159,6 +166,7 @@ void Enemy::update(sf::Vector2f playerPos, stats& playerStats)
     }
 }
 
+// Centers the sprite on the hitbox and sizes the health bar to the current hp.
 void Enemy::updateSpritePosition()
 {
     sf::Vector2f spriteCenter = {
@@ -180,11 +188,13 @@ void Enemy::updateSpritePosition()
     
 }
 
+// Hitbox in world coordinates, used when the player attacks.
 sf::FloatRect Enemy::getBounds() const
 {
     return hitbox.getGlobalBounds();
 }
 
+// Deletes the shared texture. Safe to call when no Enemy objects remain.
 void Enemy::releaseTexture()
 {
     delete enemyTexture;

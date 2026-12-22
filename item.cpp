@@ -1,3 +1,6 @@
+// Loads item icons and fills ItemDatabase.
+// ItemDef, ItemID, and ItemDatabase are declared in item.h.
+
 #include "item.h"
 #include <iostream>
 
@@ -5,6 +8,7 @@ std::unordered_map<int, ItemDef> ItemDatabase::items;
 std::unordered_map<int, sf::Texture*> ItemDatabase::textures;
 sf::Texture* ItemDatabase::terrain = nullptr;
 
+// Registers an item and keeps the loaded texture so the icon stays valid.
 void ItemDatabase::addTextureItem(int id, const std::string& name, const std::string& path, int maxStack)
 {
     ItemDef def;
@@ -26,6 +30,7 @@ void ItemDatabase::addTextureItem(int id, const std::string& name, const std::st
     items[id] = def;
 }
 
+// Registers a placeable block. Its icon is a cell of the shared terrain sheet.
 void ItemDatabase::addTileItem(int id, const std::string& name, sf::IntRect rect, int maxStack)
 {
     ItemDef def;
@@ -38,6 +43,7 @@ void ItemDatabase::addTileItem(int id, const std::string& name, sf::IntRect rect
     items[id] = def;
 }
 
+// Loads every item the game knows about, then assigns weapon, tool, and food stats.
 void ItemDatabase::innit()
 {
     terrain = new sf::Texture();
@@ -99,12 +105,14 @@ void ItemDatabase::innit()
     setStats(torch, ItemType::Block, 0.f);
 }
 
+// Looks up an item. The pointer stays valid until shutDown().
 const ItemDef* ItemDatabase::get(int id)
 {
     auto it = items.find(id);
     return it != items.end() ? &it->second : nullptr;
 }
 
+// Deletes every texture innit() allocated.
 void ItemDatabase::shutDown()
 {
     items.clear();
@@ -117,6 +125,7 @@ void ItemDatabase::shutDown()
     terrain = nullptr;
 }
 
+// power is damage, mining tier, or heal amount. durability is how many uses a tool has.
 void ItemDatabase::setStats(int id, ItemType type, float power, float durability)
 {
     auto it = items.find(id);

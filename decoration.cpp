@@ -1,5 +1,9 @@
+// Crops the decoration tileset into trees, crates, barrels, and the signpost.
+// Decoration and DecorationType are declared in decoration.h.
+
 #include "decoration.h"
 
+// Picks the tileset rectangle and ground anchor for type, then places the sprite.
 Decoration::Decoration(const sf::Texture& texture, DecorationType type, sf::Vector2f position): sprite(texture)
 {
     switch (type)
@@ -34,6 +38,7 @@ Decoration::Decoration(const sf::Texture& texture, DecorationType type, sf::Vect
     sprite.setPosition(position);
 }
 
+// Scenery is drawn in world space, between the terrain and the entities.
 void Decoration::draw(sf::RenderWindow& window) const
 {
     window.draw(sprite);

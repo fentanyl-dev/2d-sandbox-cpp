@@ -1,3 +1,6 @@
+// Inventory storage, drag-and-drop, the hotbar, and the open bag panel.
+// Inventory and inventorySlot are declared in inventory.h.
+
 #include "inventory.h"
 #include <iostream>
 #include <string>
@@ -28,6 +31,7 @@ namespace
 
     constexpr bool DEBUG_SLOTS = false;
 
+    // Pins the bag to the top-right of the screen view.
     sf::Vector2f computeInventoryPosition(const sf::View& view, const sf::Sprite& sprite)
     {
         sf::Vector2f center = view.getCenter();
@@ -38,6 +42,7 @@ namespace
                  center.y - (size.y / 2.f) + 20.f };
     }
 
+    // Stack limit from the item definition, or 99 if the id is unknown.
     int maxStackOf(int itemID)
     {
         const ItemDef* def = ItemDatabase::get(itemID);
@@ -45,6 +50,7 @@ namespace
     }
 }
 
+// 25 slots: 4 hotbar, 16 in the main grid, and 5 along the side of the texture.
 Inventory::Inventory() : inventorySprite(inventoryTexture)
 {
     slots.resize(25);
@@ -83,11 +89,13 @@ Inventory::Inventory() : inventorySprite(inventoryTexture)
     backgroundBar.setOutlineThickness(1.5f);
 }
 
+// Font shared with the crafting tooltips. Null if the font file failed to load.
 const sf::Font* Inventory::getFont() const
 {
     return fontLoaded ? &font : nullptr;
 }
 
+// Maps a slot index onto the inventory texture: hotbar, grid, then the side column.
 sf::Vector2f Inventory::getSlotPosition(int index, sf::Vector2f invPos) const
 {
     const float s = UI_SCALE;
@@ -119,6 +127,7 @@ sf::Vector2f Inventory::getSlotPosition(int index, sf::Vector2f invPos) const
     return { 0.f, 0.f };
 }
 
+// Slot under the mouse, or -1.
 int Inventory::slotIndexAt(sf::Vector2f mousePos, sf::Vector2f invPos) const
 {
     const float slotSize = SLOT_TEX_SIZE * UI_SCALE;
@@ -131,6 +140,7 @@ int Inventory::slotIndexAt(sf::Vector2f mousePos, sf::Vector2f invPos) const
     return -1;
 }
 
+// Fills matching stacks in [begin, end), then empty slots. Returns the leftover count.
 int Inventory::fillRange(int itemID, int amount, int begin, int end, int durability)
 {
     int maxStack = maxStackOf(itemID);
@@ -170,6 +180,7 @@ int Inventory::fillRange(int itemID, int amount, int begin, int end, int durabil
 }
 
 
+// Shift-click: move a hotbar stack into the bag, or a bag stack onto the hotbar.
 void Inventory::quickMove(int index)
 {
     inventorySlot& from = slots[index];
@@ -184,6 +195,7 @@ void Inventory::quickMove(int index)
     if (left == 0) from = inventorySlot{};
 }
 
+// Drops the held cursor stack back into any slot that can take it.
 void Inventory::returnCursorItem()
 {
     if (cursorItem.itemID == 0) return;
@@ -193,11 +205,13 @@ void Inventory::returnCursorItem()
     if (cursorItem.amount == 0) cursorItem = inventorySlot{};
 }
 
+// True only when the whole amount fit somewhere in the bag.
 bool Inventory::addItem(int itemID, int amount)
 {
     return fillRange(itemID, amount, 0, static_cast<int>(slots.size())) == 0;
 }
 
+// Total amount of itemID across every slot. Crafting uses this.
 int Inventory::countItem(int itemID) const
 {
     int total = 0;
@@ -208,6 +222,7 @@ int Inventory::countItem(int itemID) const
     return total;
 }
 
+// Subtracts amount of itemID, emptying slots that hit zero.
 void Inventory::removeItem(int itemID, int amount)
 {
     for (auto& slot : slots)
@@ -223,11 +238,13 @@ void Inventory::removeItem(int itemID, int amount)
     }
 }
 
+// The hotbar stack the player is holding. main uses this for mining, placing, and damage.
 inventorySlot Inventory::getSelectedItem() const
 {
     return slots[selectedSlot];
 }
 
+// Consumes amount from the selected hotbar slot (food, placed blocks).
 bool Inventory::useSelectedItem(int amount)
 {
     if (slots[selectedSlot].itemID != 0)
@@ -242,6 +259,7 @@ bool Inventory::useSelectedItem(int amount)
     return false;
 }
 
+// Loses durability on the held tool or weapon. The item breaks at zero.
 void Inventory::damageSelectedItem(int amount)
 {
     inventorySlot& s = slots[selectedSlot];
@@ -256,17 +274,20 @@ void Inventory::damageSelectedItem(int amount)
     if (s.durability <= 0) s = inventorySlot{};
 }
 
+// Opens the bag, or closes it and returns anything still on the cursor.
 void Inventory::toggle()
 {
     if (isOpen) returnCursorItem();
     isOpen = !isOpen;
 }
 
+// True while the full bag (and the crafting panel) should be visible.
 bool Inventory::getIsOpen() const
 {
     return isOpen;
 }
 
+// Keys 1-4 select a hotbar slot. Other indexes are ignored.
 void Inventory::selectSlot(int index)
 {
     if (index >= 0 && index < 4)
@@ -275,6 +296,7 @@ void Inventory::selectSlot(int index)
     }
 }
 
+// Left click picks up, places, merges, or swaps stacks. Shift-click quick-moves.
 void Inventory::handleMouseClick(sf::Vector2f mousePos, sf::RenderWindow& window)
 {
     if (!isOpen) return;
@@ -322,6 +344,7 @@ void Inventory::handleMouseClick(sf::Vector2f mousePos, sf::RenderWindow& window
     }
 }
 
+// Right click splits one item off a stack, or places one item from the cursor.
 void Inventory::handleRightClick(sf::Vector2f mousePos, sf::RenderWindow& window)
 {
     if (!isOpen) return;
@@ -365,6 +388,7 @@ void Inventory::handleRightClick(sf::Vector2f mousePos, sf::RenderWindow& window
     if (cursorItem.amount == 0) cursorItem = inventorySlot{};
 }
 
+// Always draws the hotbar. Draws the full bag and the cursor stack only while open.
 void Inventory::draw(sf::RenderWindow& window)
 {
     sf::View currentView = window.getView();

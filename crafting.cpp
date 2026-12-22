@@ -1,3 +1,6 @@
+// Recipe list, crafting checks, and the panel drawn next to the inventory.
+// Crafting, Recipe, and Ingredient are declared in crafting.h.
+
 #include "crafting.h"
 #include "ui_common.h"
 #include <string>
@@ -16,6 +19,7 @@ namespace
     constexpr float PAD    = ui::SLOT_PAD;
     constexpr float BG_PAD = 6.f;
 
+    // Top-left of the crafting panel, just left of the inventory.
     sf::Vector2f panelOrigin(const sf::View& view)
     {
         sf::Vector2f center = view.getCenter();
@@ -28,11 +32,13 @@ namespace
         return { invX - PANEL_GAP - panelWidth, invY };
     }
 
+    // Screen position of recipe row, stacked downward from the panel origin.
     sf::Vector2f rowPosition(sf::Vector2f origin, int row)
     {
         return { origin.x + BG_PAD, origin.y + BG_PAD + row * (SLOT + PAD) };
     }
 
+    // Recipe index under the mouse, or -1 when the click missed every row.
     int rowAt(sf::Vector2f mouse, const sf::View& view, int count)
     {
         sf::Vector2f origin = panelOrigin(view);
@@ -45,6 +51,7 @@ namespace
     }
 }
 
+// The three recipes available from the start.
 Crafting::Crafting()
 {
     // 2 patyki -> 4 patyki
@@ -57,6 +64,7 @@ Crafting::Crafting()
     recipes.push_back(Recipe{ {{stick, 1}, {stone, 2}}, obsidianSword, 1 });
 }
 
+// True when the inventory holds every ingredient in full.
 bool Crafting::canCraft(const Recipe& recipe, const Inventory& inv) const
 {
     for (const auto& in : recipe.inputs)
@@ -66,6 +74,7 @@ bool Crafting::canCraft(const Recipe& recipe, const Inventory& inv) const
     return true;
 }
 
+// Spends the ingredients, then refunds them if the result does not fit.
 bool Crafting::craft(const Recipe& recipe, Inventory& inv) const
 {
     if (!canCraft(recipe, inv)) return false;
@@ -86,6 +95,7 @@ bool Crafting::craft(const Recipe& recipe, Inventory& inv) const
     return true;
 }
 
+// Crafts the clicked recipe. A miss returns false so the inventory can handle the click.
 bool Crafting::handleClick(sf::Vector2f guiMousePos, sf::RenderWindow& window, Inventory& inv)
 {
     int idx = rowAt(guiMousePos, window.getDefaultView(), static_cast<int>(recipes.size()));
@@ -95,6 +105,7 @@ bool Crafting::handleClick(sf::Vector2f guiMousePos, sf::RenderWindow& window, I
     return true;
 }
 
+// One slot per recipe. Craftable results are bright; the hovered row shows its ingredients.
 void Crafting::draw(sf::RenderWindow& window, const Inventory& inv)
 {
     if (recipes.empty()) return;

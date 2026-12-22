@@ -1,3 +1,7 @@
+// Game entry point. Owns the window, the main loop, input, the camera,
+// enemy spawning, and the order in which the world and HUD are drawn.
+// The classes it drives live in the headers included below.
+
 #include <SFML/Graphics.hpp>
 #include "map.h"
 #include "player.h"
@@ -17,6 +21,8 @@
 
 using namespace std;
 
+// Draws ten hearts and ten mana icons in the corner of the screen view.
+// Each icon is full, half, or empty depending on how much of that tenth is filled.
 void drawHUD(sf::RenderWindow& window, const stats& playerStats, 
              const sf::Texture& hFull, const sf::Texture& hHalf, const sf::Texture& hEmpty,
              const sf::Texture& eFull, const sf::Texture& eHalf, const sf::Texture& eEmpty)
@@ -80,6 +86,8 @@ void drawHUD(sf::RenderWindow& window, const stats& playerStats,
     }
 }
 
+// Pickaxe tier needed to break a tile. 0 means bare hands are enough.
+// Tile 9 needs tier 1; tiles 8, 10, and 11 need 2; tile 12 needs 3.
 int requiredPower(int tile)
 {
     switch (tile)
@@ -93,6 +101,7 @@ int requiredPower(int tile)
     }
 }
 
+// Creates the window, world, player, and UI, then runs until the window closes.
 int main() 
 {
     sf::RenderWindow window(sf::VideoMode({1920, 1080}), "RPG GAME");
@@ -211,6 +220,7 @@ int main()
             spawnClock.restart();
         }
 
+        // Input: close, attack or UI click, mine or place, inventory keys.
         while (const optional event = window.pollEvent())
         {
             if (event->is<sf::Event::Closed>())
@@ -303,10 +313,14 @@ int main()
                                     bool overlapsPlayer = sel.itemID != torch &&
                                         tileRect.findIntersection(Player.getBounds()).has_value();
 
-                                    if (!overlapsPlayer && myMap.placeTile(worldPos.x, worldPos.y, sel.itemID - 100))
+                                    int tileType = (sel.itemID == torch)
+                                        ? map::TORCH_TILE
+                                        : sel.itemID - 100;
+                                    if (!overlapsPlayer && myMap.placeTile(worldPos.x, worldPos.y, tileType))
                                     {
                                         inventory.useSelectedItem(1);
                                     }
+                                    
                                 }
                                 else
                                 {
@@ -350,6 +364,7 @@ int main()
         if (!running)
             break;
 
+        // Simulation: player physics, living enemies, and item pickup.
         Player.move();
         Player.jump();
         Player.gravity();
@@ -385,6 +400,7 @@ int main()
 
         gameView.setCenter(cameraPos);
 
+        // Draw the world in the camera view, then the HUD in screen space.
         window.clear();
         window.setView(gameView);
 
